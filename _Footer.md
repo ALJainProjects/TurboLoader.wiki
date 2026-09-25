@@ -1,0 +1,1 @@
+TurboLoader wiki · reflects **v2.37.0** · every benchmark on this wiki is reproducible from `benchmarks/` in the repo · found a stale claim? [open an issue](https://github.com/ALJainProjects/TurboLoader/issues)
