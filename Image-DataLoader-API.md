@@ -73,6 +73,6 @@ Fast-path batches come with `meta = {"indices": [...], "batch_size": n}` — `in
 
 ## Related classes
 
-- `TblRawImageLoader` — the `.tbl` serve class with extra knobs (`hflip_prob`, `ring`, `prefetch_batches`, `mean/std`); `DataLoader('x.tbl')` forwards `batch_size`, `shuffle`, `seed`, `drop_last`, `pin_memory`, `prefetch_batches` and accepts `transform=None` or `ImageNetNormalize()` only.
+- `TblRawImageLoader` — the `.tbl` serve class with every knob (`train_aug`, `scale`/`ratio`, `hflip_prob`, `image_size`, `dtype`, `world_rank`/`world_size`, `ring`, `prefetch_batches`, `mean/std`); `DataLoader('x.tbl')` forwards `batch_size`, `shuffle`, `seed`, `drop_last`, `pin_memory`, `prefetch_batches`, `image_size` (or a `Resize` in `transform` — a serve-time resize), `train_aug`/`hflip_prob`, and `enable_distributed`/`world_rank`/`world_size`; `transform` may contain `Resize` and `ImageNetNormalize` only (other transforms raise with guidance).
 - `FastDataLoader`, `Loader()`, `create_loader()` — legacy; see [[Which-Loader-Do-I-Use]].
 - `PyTorchCompatibleLoader(data_path, label_extractor=..., transform=..., device=...)` — `(images, labels)` tuples with `FolderLabelExtractor`, `FilenamePatternExtractor`, `JSONSidecarExtractor`, `MetadataLabelExtractor`, `CallableLabelExtractor`; `TransformAdapter` converts torchvision transforms; `convert_imagefolder` / `ImageFolderConverter` write an ImageFolder tree to a TAR.

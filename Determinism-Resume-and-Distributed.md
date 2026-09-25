@@ -40,7 +40,7 @@ for epoch in range(epochs):
 - `cache_decoded=True` under sharding caches only this rank's shard (a warning says so).
 - Data must be reachable from every node: local copies or an NFS mount. Object storage is not read directly by the training loaders — stage it locally first.
 
-**Not yet sharded by parameter** (roadmap): `TblRawImageLoader`, `TokenDataLoader`, the GPU-resident loaders, `VideoDatasetLoader`. Practical patterns today: one `.tbl`/corpus per rank, or split your index/label array per rank and sample from that.
+**Every loader shards by parameter** since v2.38: `TblRawImageLoader`, `TokenDataLoader`, `VideoDatasetLoader`, `CudaResidentLoader` (+ `from_tbl`) and `MetalResidentLoader` all take `world_rank`/`world_size` and slice one global `(seed, epoch)` order into disjoint, equal-size per-rank shards (`num_samples // world_size` samples per rank; token/video ranks keep their `steps_per_epoch` batches, drawn from a `world_size`× larger global draw). `DataLoader('x.tbl', enable_distributed=True, world_rank=..., world_size=...)` forwards them. Tests assert disjointness, equal lengths and determinism.
 
 Examples: `examples/distributed_ddp.py`, `examples/imagenet_resnet50.py`, `examples/pytorch_lightning_example.py`. Best practices (rank-0 checkpoints, scaled LR, all-reduce metrics, `dist.barrier()` per epoch) are standard PyTorch and unchanged by TurboLoader.
 

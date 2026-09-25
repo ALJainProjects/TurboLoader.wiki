@@ -3,10 +3,11 @@
 ```
 What are you loading?
 ├─ Images (TAR of JPEGs)
-│   ├─ Many epochs, resize(+hflip) recipe is fine?
+│   ├─ Many epochs on the same dataset?
 │   │   ├─ fits in GPU / unified memory ──► CudaResidentLoader (NVIDIA) / MetalResidentLoader (Apple)   [both ingest .tbl]
-│   │   └─ doesn't fit ──────────────────► preprocess_to_tbl once ──► DataLoader('data.tbl')  (mmap, any hardware)
-│   └─ Need full random aug every epoch?
+│   │   └─ doesn't fit ──────────────────► preprocess_to_tbl(image_size=192) once ──► DataLoader('data.tbl', image_size=160, train_aug=True)
+│   │                                       (mmap, serve-time RandomResizedCrop + flip, fp16, sharding; any hardware)
+│   └─ One pass, or photometric aug every epoch?
 │       ├─ CPU decode (default) ─────────► DataLoader(output_format='pytorch', image_size=N, train_aug=True)
 │       └─ NVIDIA GPU decode ────────────► CudaImageLoader(decode='nvimgcodec', return_indices=True)
 ├─ Video files
@@ -24,7 +25,7 @@ What are you loading?
 | A TAR of JPEGs, training on any hardware | **`DataLoader(..., output_format='pytorch', image_size=N)`** | The default fast path — auto-fused C++ decode + resize + normalize (+ `train_aug`). Start here. |
 | The same, need per-sample dicts (inspection, irregular data) | `DataLoader(...)` (default `output_format='dict'`) | Several times slower; not for training loops. |
 | Labels | derive from `meta['indices']` / `sample['filename']` | Samples carry **no** `label` key; align an external label array by index. |
-| Many epochs, fixed resize(+hflip) recipe, any hardware | `preprocess_to_tbl` once → `DataLoader('data.tbl')` | mmap serve, zero decode, ~zero owned RAM; bit-identical to the TAR pipeline. No random crop — bake it or use the TAR path. |
+| Many epochs, any hardware (full aug or fixed recipe) | `preprocess_to_tbl(..., image_size=192)` once → `DataLoader('data.tbl', image_size=160, train_aug=True)` | mmap serve, zero decode, ~zero owned RAM; serve-time RandomResizedCrop + flip through a fused SIMD kernel (2.7× the TAR `train_aug` path); identity path bit-identical to the TAR pipeline; `dtype='float16'`, `world_rank/world_size`. Photometric aug must be baked or use TAR. |
 | A dataset that fits in GPU/unified memory, many epochs | `CudaResidentLoader` (NVIDIA) / `MetalResidentLoader` (Apple) | Decode once, ~280k / 433–757k img/s per epoch. `return_indices=True` for labels. Both ingest `.tbl`. |
 | A pre-processed dataset larger than VRAM (NVIDIA) | `CudaStreamLoader` | Fully-C++ streaming, ~140k img/s. |
 | On-the-fly GPU decode (NVIDIA) | `CudaImageLoader(decode='nvimgcodec', return_indices=True)` | Beats DALI; batches complete **out of order** — align labels via the returned indices. |

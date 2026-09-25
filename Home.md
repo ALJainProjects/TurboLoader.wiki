@@ -1,6 +1,6 @@
 # TurboLoader Wiki
 
-**TurboLoader** is a C++20 / pybind11 data-loading library for ML training: images, video, LLM tokens, and arrays, with SIMD (NEON / AVX2 / AVX-512) CPU pipelines and GPU pipelines on both NVIDIA (CUDA) and Apple Silicon (Metal). Current release: **v2.37.0** (2026-09-25) — `pip install turboloader`.
+**TurboLoader** is a C++20 / pybind11 data-loading library for ML training: images, video, LLM tokens, and arrays, with SIMD (NEON / AVX2 / AVX-512) CPU pipelines and GPU pipelines on both NVIDIA (CUDA) and Apple Silicon (Metal). Current release: **v2.38.0** — `pip install turboloader`.
 
 Every number on this wiki was measured on real data (Imagenette, real 1080p video, real text) with the methodology in [[Benchmarks]], corrections included. If a number and the code disagree, the code wins — please open an issue.
 
@@ -41,6 +41,7 @@ TAR of JPEGs ──► parallel C++ decode (libjpeg-turbo, DCT-scaled) ──►
 | Pre-processed, streaming > VRAM | ~140k img/s | FFCV ~85k (1.6×) | RTX 3090 |
 | Pre-processed, unified memory | 433–757k img/s | numpy resident ~3.7k | M4 Max |
 | Pre-processed, CPU mmap (TBL-RAW) | 586k img/s raw serve | float32 RAM cache 137k at 3.3× the RSS | M4 Max |
+| Full-aug recipe (RandomResizedCrop + flip) | 87k img/s TBL-RAW serve-time aug | on-the-fly TAR `train_aug` 32k (2.7×) | M4 Max |
 | Video → training batches | 2,556 f/s (3.9×) | OpenCV 657 · PyAV 535 · torchcodec 173 | M4 Max |
 | End-to-end ResNet-18 training | TBL-RAW 3.64 s/epoch (fastest measured) | PyTorch recipe 3.92 s; pure-GPU floor 3.39 s | RTX 3090 |
 | End-to-end video training (r3d_18) | 1.16× | PyTorch DataLoader + PyAV | RTX 3090 |

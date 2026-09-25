@@ -13,7 +13,7 @@ Every release publishes **16 files**: wheels for CPython **3.10, 3.11, 3.12, 3.1
 |---|---|
 | Linux x86_64 / aarch64 | prebuilt wheel, CPU SIMD (AVX2/AVX-512 or NEON) |
 | macOS Apple Silicon (11.0+) | prebuilt wheel, CPU NEON + **Metal** GPU paths + **hardware video decode** |
-| macOS Intel | sdist (builds from source; no Metal path). Intel runners were dropped from CI because they sat queued 70+ min and stalled publishes. |
+| macOS Intel | prebuilt `macosx_11_0_x86_64` wheel since v2.38 (cross-compiled on the arm64 runner, tested under Rosetta; best-effort leg like arm64 — the sdist always covers it). No Metal path on Intel. |
 | Windows | not supported natively — use WSL2 (the CUDA build is developed on WSL2) |
 | NVIDIA CUDA | **not in the PyPI wheels** — build from source (below) or use a CUDA-13 wheel from a GitHub Release |
 

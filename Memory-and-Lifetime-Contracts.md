@@ -10,7 +10,7 @@ TurboLoader gets much of its speed from **not copying**: pinned rings, GPU doubl
 | `DataLoader(pin_memory=True)` | pinned `torch.Tensor` from a ring of `prefetch_batches + 2` buffers | `prefetch_batches + 1` more batches have been yielded | `.to(device)` / `.copy_()` / `.clone()` before then |
 | `DataLoader(cache_decoded=True)` | fresh array gathered from the cache | forever | — |
 | `TblRawImageLoader` / `DataLoader('x.tbl')`, default | fresh numpy array | forever | — |
-| `TblRawImageLoader(pin_memory=True, ring=R)` | pinned tensor from a ring of R | overwritten R batches later (prefetch depth clamped to R−2) | transfer / clone |
+| `TblRawImageLoader(pin_memory=True, ring=R)` (float32 or float16) | pinned tensor from a ring of R | overwritten R batches later (prefetch depth clamped to R−2) | transfer / clone |
 | `TokenDataLoader(pin_memory=True, ring=R)` | pinned int64 pair from a ring of R | overwritten R batches later | transfer / clone |
 | `TokenDataLoader(device='cuda')` | fresh CUDA tensors | forever (CUDA events guard the pinned slots internally) | — |
 | `MetalResidentLoader`, `MetalResidentArrays.gather` | zero-copy numpy view of a double-buffered shared `MTLBuffer` | the **next** batch / gather | `.copy()` |

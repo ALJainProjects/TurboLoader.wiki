@@ -35,6 +35,8 @@ Transforms per-image vs torchvision: Resize 2.7×, ImageNetNormalize 3.3×, HFli
 
 † prefetch's produce figure is scheduling noise with a no-op consumer; its stable number is the consumed one, which prefetch improves.
 
+**Full-augmentation recipe** (RandomResizedCrop + hflip, same distribution on both sides): on-the-fly TAR `train_aug=True` 32,473 produce / 32,089 consumed vs **TBL-RAW serve-time aug 86,913 / 78,200** (192px file → 160px batches, 1,274 MB evictable RSS) — **2.7× / 2.4×**, no decode.
+
 Correction to the 2.36 write-up: the float32 cache was unfairly slow there (three copies at peak, single-threaded gather). Fixed in 2.37, it ties TBL-RAW at the consumed level; TBL-RAW's real remaining advantages are 3.3× lower RSS in evictable pages, no decode-all startup, and the 586k raw-serve ceiling. LZ4 on decoded photos: 1.06×. `.tbl` 727 MB vs TAR 263 MB.
 
 On the RTX 3090 box (WSL2, modest bandwidth): TBL-RAW sync 48.6k / 26.1k vs on-the-fly 21.9k / 21.6k vs cache 31.9k / 27.6k (8.8 GB RSS). The GIL-holding `np.sum` consumer favors the cache there; the real training loop favors TBL-RAW (see e2e).
