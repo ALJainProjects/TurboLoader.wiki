@@ -7,10 +7,10 @@ TurboLoader gets much of its speed from **not copying**: pinned rings, GPU doubl
 | Loader / mode | What you get | Valid until | Keep it by |
 |---|---|---|---|
 | `DataLoader` fast path, default | fresh numpy array per batch | forever | — |
-| `DataLoader(pin_memory=True)` | pinned `torch.Tensor` from a ring of `prefetch_batches + 2` buffers | `prefetch_batches + 1` more batches have been yielded | `.to(device)` / `.copy_()` / `.clone()` before then |
+| `DataLoader(pin_memory=True)` | pinned `torch.Tensor` from a ring of `prefetch_batches + 2` buffers | you take the **next** batch (the ring is yours + `prefetch_batches` queued + one being filled, so the held batch is never clobbered but the previous one may be) | `.to(device)` / `.copy_()` / `.clone()` before `next()` |
 | `DataLoader(cache_decoded=True)` | fresh array gathered from the cache | forever | — |
 | `TblRawImageLoader` / `DataLoader('x.tbl')`, default | fresh numpy array | forever | — |
-| `TblRawImageLoader(pin_memory=True, ring=R)` (float32 or float16) | pinned tensor from a ring of R | overwritten R batches later (prefetch depth clamped to R−2) | transfer / clone |
+| `TblRawImageLoader(pin_memory=True, ring=R)` (float32 or float16) | pinned tensor from a ring of R | you take the next batch when prefetching (depth is clamped to R−2 so held + queued + in-flight = R); with `prefetch_batches=0` a slot is reused R batches later | transfer / clone before `next()` |
 | `TokenDataLoader(pin_memory=True, ring=R)` | pinned int64 pair from a ring of R | overwritten R batches later | transfer / clone |
 | `TokenDataLoader(device='cuda')` | fresh CUDA tensors | forever (CUDA events guard the pinned slots internally) | — |
 | `MetalResidentLoader`, `MetalResidentArrays.gather` | zero-copy numpy view of a double-buffered shared `MTLBuffer` | the **next** batch / gather | `.copy()` |
@@ -23,6 +23,8 @@ TurboLoader gets much of its speed from **not copying**: pinned rings, GPU doubl
 ## Why rings instead of allocations
 
 Pinned (page-locked) memory is expensive to allocate and is what makes `.to(device, non_blocking=True)` genuinely asynchronous — pageable memory silently degrades to a synchronous copy. The image fast path therefore recycles a fixed ring of pinned buffers sized to the prefetch depth; the token and TBL loaders do the same in Python. Where the loader can prove a slot is free (the `device='cuda'` token path, `VideoDatasetLoader`'s per-batch allocation from the caching allocator) it removes the rule for you.
+
+To derive a window, count the buffers. With a producer thread, the batch you hold (1) + the queued batches (depth) + the one being filled (1) all live in the ring at once, so a slot is refilled `ring − 2 − depth` batches after its batch was yielded. At the default depths that is zero: the batch you hold is always safe, the previous one is already being rewritten. (Earlier docs stated `prefetch_batches + 1` further batches for the image ring; that counted in producer terms and was wrong for the consumer.)
 
 ## Adopting GPU batches
 
