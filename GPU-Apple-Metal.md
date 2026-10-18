@@ -7,7 +7,7 @@ Why Apple Silicon is special here: **unified memory**. "Upload" is a same-RAM me
 ## `MetalResidentLoader` — pre-processed epochs on unified memory
 
 ```python
-MetalResidentLoader(source, image_size=160, batch_size=64, *, mean=..., std=..., drop_last=True, num_workers=8, shuffle=False, seed=42, return_indices=False)
+MetalResidentLoader(source, image_size=160, batch_size=64, *, mean=..., std=..., drop_last=True, num_workers=8, shuffle=False, seed=42, return_indices=False, world_rank=0, world_size=1, dtype='float32', channels_last=False)
 ```
 
 `source` may be image paths (decode + resize in parallel, once), a pre-built `(N, H, W, 3)` uint8 array, or a RAW `.tbl` path (the mmap view is copied straight into the shared `MTLBuffer` — no decode pass). Every epoch is one fused gather(+shuffle)+normalize kernel launch per batch. Yields `(B, 3, H, W)` float32 zero-copy views, double-buffered: **valid until the next batch** (`.copy()` to keep). `return_indices=True` for labels. Dataset must fit in memory as uint8 (Imagenette-160 ≈ 727 MB).

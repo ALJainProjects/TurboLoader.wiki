@@ -12,7 +12,7 @@ turboloader.DataLoader(
     enable_cache=False, cache_l1_mb=512, cache_l2_gb=0, cache_dir='/tmp/turboloader_cache',
     auto_smart_batching=False, enable_smart_batching=False,
     prefetch_batches=4, cache_decoded=False, antialias=False, pin_memory=False,
-    train_aug=False, hflip_prob=0.5,
+    train_aug=False, hflip_prob=0.5, dtype='float32', channels_last=False,
 )
 ```
 
@@ -44,7 +44,8 @@ The fast path **requires a fixed size**: pass `image_size=N` or `(H, W)`, or a `
 - **`antialias`** — antialiased downscale (torchvision `antialias=True` parity); default False is plain bilinear with half-pixel centers (PIL/OpenCV/TF convention).
 
 ### Training-loop features
-- **`train_aug`** — fused RandomResizedCrop (torchvision-parity distribution incl. the aspect-clamped central-crop fallback) + horizontal flip with probability **`hflip_prob`** (default 0.5), inside the C++ pass (~3% overhead). Per-epoch randomness follows `(seed, epoch)`.
+- **`train_aug`** — fused RandomResizedCrop (torchvision-parity distribution incl. the aspect-clamped central-crop fallback) + horizontal flip with probability **`hflip_prob`** (default 0.5), inside the C++ pass. Since 2.39 only the crop window is decoded (`jpeg_crop_scanline` + `jpeg_skip_scanlines`: rows above the window skip the IDCT, rows below are never entropy-decoded), pixel-identical to cropping a full decode, so augmented epochs cost less than plain resize. Per-epoch randomness follows `(seed, epoch)`.
+- **`dtype`**, **`channels_last`** — `.tbl` inputs only: `'float16'` output and/or `(N,H,W,3)` layout (see [[TBL-RAW-Preprocessed-Pipeline]]); the TAR fast path emits float32 (CHW, or HWC via `output_format='numpy'`) and raises if they are set.
 - **`pin_memory`** — stream batches through a **ring of recycled page-locked torch buffers** for async `.to(device, non_blocking=True)`. LIFETIME: the batch you hold is never overwritten, but the previous one may be recycled as soon as you take the next batch (the ring is `prefetch_batches + 2` buffers: yours, the queued ones, and one being filled). Consume (`.to(device)`) or `.clone()` before calling `next()` again. Requires torch + CUDA.
 - **`prefetch_batches`** — decode-ahead depth (default 4). The loader keeps working while your step runs.
 - **`cache_decoded`** — decode the whole dataset once into a contiguous float32 cache (index-ordered, one allocation as of v2.37), then serve every epoch from RAM with a parallel C++ row gather. Costs 4× the uint8 bytes as anonymous RAM and a decode-all pass at every process start — for many-epoch training prefer TBL-RAW, which keeps uint8 in evictable page cache. Numbers: [[Benchmarks]].

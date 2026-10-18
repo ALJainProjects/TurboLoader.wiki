@@ -12,6 +12,7 @@
 - [[Video]]
 - [[GPU-NVIDIA-CUDA]]
 - [[GPU-Apple-Metal]]
+- [[JAX-TPU-and-Trainium]]
 
 **Contracts**
 - [[Memory-and-Lifetime-Contracts]]

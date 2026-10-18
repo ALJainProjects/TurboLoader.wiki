@@ -20,8 +20,8 @@ CudaImageLoader(paths, batch_size=64, image_size=160, *, num_workers=8, shuffle=
 ## Pre-processed, fits in VRAM: `CudaResidentLoader` — beats FFCV ~3.5×
 
 ```python
-CudaResidentLoader(paths, image_size=160, batch_size=64, *, mean=..., std=..., drop_last=True, num_workers=8, shuffle=False, seed=42, return_indices=False)
-CudaResidentLoader.from_tbl(path, batch_size=64, *, mean=..., std=..., drop_last=True, shuffle=False, seed=42, return_indices=False)
+CudaResidentLoader(paths, image_size=160, batch_size=64, *, mean=..., std=..., drop_last=True, num_workers=8, shuffle=False, seed=42, return_indices=False, world_rank=0, world_size=1, dtype='float32', channels_last=False)
+CudaResidentLoader.from_tbl(path, batch_size=64, *, mean=..., std=..., drop_last=True, shuffle=False, seed=42, return_indices=False, world_rank=0, world_size=1, dtype='float32', channels_last=False)
 ```
 
 Decode + resize the dataset to uint8 **once**, upload it to the GPU (needs `N*H*W*3` bytes of VRAM — Imagenette-160 ≈ 727 MB), then normalize per epoch with a single-launch kernel (`cuda_normalize_resident`) and **zero per-epoch H2D**: **~280k img/s** vs FFCV-raw ~79k. Shuffled epochs run at **~257k** through a fused gather+normalize kernel (`cuda_normalize_resident_gather`, vs ~31k with a torch gather copy). `from_tbl` uploads a RAW `.tbl` through its mmap in ~64 MB chunks — no decode pass at all. Yields `(B, 3, H, W)` float32 `__cuda_array_interface__` batches, double-buffered (valid until the next batch); `return_indices=True` for labels.
